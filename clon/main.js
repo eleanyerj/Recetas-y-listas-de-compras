@@ -203,3 +203,29 @@ document.addEventListener("DOMContentLoaded", () => {
   iniciarDetalle();
   iniciarBusqueda();
 });
+
+// Ejemplo de conexión con el teclado en tu script del frontend
+document.addEventListener('keydown', (evento) => {
+  if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'z') {
+    evento.preventDefault();
+    // Llamas a historial.deshacer(estadoActual) y vuelves a pintar tu lista en pantalla
+  }
+
+  if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'y') {
+    evento.preventDefault();
+    // Llamas a historial.rehacer(estadoActual) y vuelves a pintar tu lista en pantalla
+  }
+});
+
+// Ejemplo de conexión con el teclado en tu script del frontend
+document.addEventListener('keydown', (evento) => {
+  if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'z') {
+    evento.preventDefault();
+    // Llamas a historial.deshacer(estadoActual) y vuelves a pintar tu lista en pantalla
+  }
+
+  if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'y') {
+    evento.preventDefault();
+    // Llamas a historial.rehacer(estadoActual) y vuelves a pintar tu lista en pantalla
+  }
+});

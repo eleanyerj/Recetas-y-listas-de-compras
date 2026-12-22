@@ -1,51 +1,71 @@
-// EJEMPLO RESUELTO · Pila (LIFO: el último en entrar es el primero en salir).
-//
-// Está hecha con nodos enlazados, no con un arreglo: cada `push` crea un nodo nuevo
-// en memoria (asignación dinámica) y cada `pop` lo suelta para que el recolector de
-// basura lo libere. Es el equivalente en JavaScript de malloc/free en C (Unidad 5).
-//
-// Úsala como modelo para tus estructuras de la épica E3. Esas las escribes TÚ, a mano.
-
-type StackNode<T> = {
-  value: T;
-  next: StackNode<T> | null;
-};
+import { ListaDoblementeEnlazada } from './linked-list.js';
 
 export class Stack<T> {
-  #top: StackNode<T> | null = null;
-  #size = 0;
+  private lista = new ListaDoblementeEnlazada<T>();
 
-  /** Agrega un elemento arriba. O(1). */
-  push(value: T): void {
-    this.#top = { value, next: this.#top };
-    this.#size++;
+  push(valor: T): void {
+    this.lista.agregarAlInicio(valor);
   }
 
-  /** Quita y devuelve el elemento de arriba, o undefined si está vacía. O(1). */
   pop(): T | undefined {
-    if (this.#top === null) return undefined;
-    const { value, next } = this.#top;
-    this.#top = next;
-    this.#size--;
-    return value;
+    const eliminado = this.lista.eliminarPrimero();
+    return eliminado === null ? undefined : eliminado;
   }
 
-  /** Mira el elemento de arriba sin quitarlo. O(1). */
   peek(): T | undefined {
-    return this.#top?.value;
-  }
-
-  get size(): number {
-    return this.#size;
+    return this.lista.cabeza ? this.lista.cabeza.valor : undefined;
   }
 
   isEmpty(): boolean {
-    return this.#size === 0;
+    return this.lista.estaVacia();
   }
 
-  /** Vacía la pila. */
+  estaVacia(): boolean {
+    return this.lista.estaVacia();
+  }
+
   clear(): void {
-    this.#top = null;
-    this.#size = 0;
+    this.lista = new ListaDoblementeEnlazada<T>();
+  }
+
+  vaciar(): void {
+    this.clear();
+  }
+
+  get size(): number {
+    return this.lista.longitud;
+  }
+
+  get tamano(): number {
+    return this.lista.longitud;
+  }
+}
+
+// Alias en español para mantener compatibilidad con structures.test.ts
+export { Stack as Pila };
+
+export class HistorialAcciones<T> {
+  private pilaDeshacer = new Stack<T>();
+  private pilaRehacer = new Stack<T>();
+
+  registrarEstado(estadoAnterior: T): void {
+    this.pilaDeshacer.push(estadoAnterior);
+    this.pilaRehacer.clear();
+  }
+
+  deshacer(estadoActual: T): T | null {
+    const estadoPrevio = this.pilaDeshacer.pop();
+    if (estadoPrevio === undefined) return null;
+
+    this.pilaRehacer.push(estadoActual);
+    return estadoPrevio;
+  }
+
+  rehacer(estadoActual: T): T | null {
+    const estadoSiguiente = this.pilaRehacer.pop();
+    if (estadoSiguiente === undefined) return null;
+
+    this.pilaDeshacer.push(estadoActual);
+    return estadoSiguiente;
   }
 }

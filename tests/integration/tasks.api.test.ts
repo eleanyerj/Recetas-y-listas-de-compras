@@ -19,8 +19,8 @@ beforeEach(async () => {
     'TRUNCATE receta_ingredientes, recetas, ingredientes, categorias, listas_compras RESTART IDENTITY CASCADE',
   );
   await pool.query(
-    `INSERT INTO categorias (slug, nombre) VALUES ('criolla', 'Comida criolla')`,
-  );
+  `INSERT INTO categorias (nombre) VALUES ('Comida criolla')`,
+);
 });
 
 afterAll(async () => {
