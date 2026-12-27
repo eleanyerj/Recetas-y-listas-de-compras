@@ -1,5 +1,4 @@
-// Vite sirve el frontend en desarrollo (http://localhost:5173) y lo empaqueta para producción.
-// En desarrollo, toda petición a /api se reenvía al servidor Express en el puerto 3000.
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -7,6 +6,13 @@ export default defineConfig({
   build: {
     outDir: '../../../dist/web',
     emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        main: resolve('src/app/web/index.html'),
+        recetas: resolve('src/app/web/recetas.html'),
+        buscador: resolve('src/app/web/buscador.html'),
+      },
+    },
   },
   server: {
     port: 5173,
