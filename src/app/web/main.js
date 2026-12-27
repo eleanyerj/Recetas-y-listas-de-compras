@@ -139,7 +139,7 @@ function renderizarIngredientes(ingredientes, porcionesBase, porcionesElegidas) 
 
 function crearTarjetaHTML(receta) {
   return `
-    <article class="tarjeta">
+    <article class="tarjeta" draggable="true" data-id="${receta.id}">
       <img class="tarjeta-img" src="${receta.imagen}" alt="${receta.titulo}" />
       <div class="tarjeta-cuerpo">
         <span class="etiqueta">${receta.categoria} · ${receta.tiempo}</span>
@@ -183,15 +183,56 @@ function iniciarPortada() {
       <button type="button" id="btn-deshacer" class="boton" style="background:#475569;cursor:pointer;">Deshacer (Ctrl+Z)</button>
       <button type="button" id="btn-rehacer" class="boton" style="background:#475569;cursor:pointer;">Rehacer (Ctrl+Y)</button>
       <button type="button" id="btn-carga-masiva" class="boton" style="background:#0f766e;cursor:pointer;">Cargar 10.000 (Tabla Hash)</button>
+      <label class="boton" style="background:#7c3aed;cursor:pointer;">
+        📷 Tomar foto (Cámara)
+        <input type="file" id="input-camara" accept="image/*" capture="environment" style="display:none;" />
+      </label> 
     `;
 
-    // Contenedor visual donde aparecerá la tabla de resultados de los 10.000 registros
     const panelHash = document.createElement("div");
     panelHash.id = "panel-tabla-hash";
     panelHash.style.cssText = "margin-bottom:20px;";
 
+    // H6.2 — Zona de Arrastre (Drag & Drop) para armar lista rápida
+    const zonaLista = document.createElement("div");
+    zonaLista.id = "zona-drop-compras";
+    zonaLista.style.cssText =
+      "border:2px dashed #0f766e;border-radius:10px;padding:14px;margin-bottom:18px;background:#f0fdfa;";
+    zonaLista.innerHTML = `
+      <strong>🛒 Arrastra una receta aquí para agregar sus ingredientes a la lista rápida</strong>
+      <ul id="lista-rapida-compras" style="margin:10px 0 0 18px;"></ul>
+    `;
+
     contenedor.parentElement?.insertBefore(barraHerramientas, contenedor);
     contenedor.parentElement?.insertBefore(panelHash, contenedor);
+    contenedor.parentElement?.insertBefore(zonaLista, contenedor);
+
+    zonaLista.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      zonaLista.style.background = "#ccfbf1";
+    });
+
+    zonaLista.addEventListener("dragleave", () => {
+      zonaLista.style.background = "#f0fdfa";
+    });
+
+    zonaLista.addEventListener("drop", (e) => {
+      e.preventDefault();
+      zonaLista.style.background = "#f0fdfa";
+      const idReceta = e.dataTransfer?.getData("text/plain");
+      const receta = idReceta ? tablaHashRecetas.get(idReceta) : null;
+      if (!receta) return;
+
+      const ul = document.getElementById("lista-rapida-compras");
+      if (ul) {
+        for (const ing of receta.ingredientes) {
+          const li = document.createElement("li");
+          li.textContent = `${ing.cantidad} ${ing.unidad} de ${ing.nombre} (${receta.titulo})`;
+          ul.appendChild(li);
+        }
+      }
+      notificar(`Ingredientes de "${receta.titulo}" agregados a la lista`);
+    });
 
     // Exportar CSV
     document.getElementById("btn-exportar-csv")?.addEventListener("click", () => {
@@ -243,8 +284,26 @@ function iniciarPortada() {
 
     document.getElementById("btn-deshacer")?.addEventListener("click", ejecutarDeshacer);
     document.getElementById("btn-rehacer")?.addEventListener("click", ejecutarRehacer);
+    // H6.3 — Periférico real: Cámara (funciona en PC y teléfono)
+    const contenedorFoto = document.createElement("div");
+    contenedorFoto.id = "vista-previa-camara";
+    contenedorFoto.style.cssText = "margin-bottom:16px;";
+    contenedor.parentElement?.insertBefore(contenedorFoto, contenedor);
 
-    // H3.4 & Bonus H3.5: Cargar 10.000 registros en Tabla Hash y mostrar tabla resumen
+    document.getElementById("input-camara")?.addEventListener("change", (e) => {
+      const archivo = e.target.files?.[0];
+      if (!archivo) return;
+
+      const urlFoto = URL.createObjectURL(archivo);
+      contenedorFoto.innerHTML = `
+        <div style="background:#f5f3ff;border:1px solid #c4b5fd;border-radius:10px;padding:12px;">
+          <strong>Foto capturada desde la cámara:</strong><br/>
+          <img src="${urlFoto}" alt="Foto del plato" style="max-width:300px;margin-top:8px;border-radius:8px;" />
+        </div>
+      `;
+      notificar("Foto capturada con el periférico de cámara");
+    });
+    // H3.4 & Bonus H3.5: Cargar 10.000 registros en Tabla Hash
     document.getElementById("btn-carga-masiva")?.addEventListener("click", () => {
       const inicio = performance.now();
       for (let i = 0; i < 10000; i++) {
@@ -257,7 +316,6 @@ function iniciarPortada() {
       const fin = performance.now();
       const tiempoMs = (fin - inicio).toFixed(2);
 
-      // Muestra tabla visual con métricas y primeros 10 registros de la Tabla Hash
       let filasMuestra = "";
       for (let i = 0; i < 10; i++) {
         const reg = tablaHashRecetas.get(`receta_hash_${i}`);
@@ -301,13 +359,33 @@ function iniciarPortada() {
     contenedor.innerHTML = recetas.map(crearTarjetaHTML).join("");
   }
 
-  // Delegación de eventos para que el botón Eliminar siempre responda
+  // Delegación de eventos para el botón Eliminar
   contenedor.onclick = (e) => {
     const botonEliminar = e.target.closest(".btn-eliminar");
     if (botonEliminar) {
       eliminarRecetaPorId(botonEliminar.getAttribute("data-id"));
     }
   };
+
+  // H6.2 — Arrastrar (dragstart) y Gesto táctil (swipe)
+  contenedor.querySelectorAll(".tarjeta").forEach((tarjeta) => {
+    tarjeta.addEventListener("dragstart", (e) => {
+      const id = tarjeta.getAttribute("data-id") || "";
+      e.dataTransfer?.setData("text/plain", id);
+    });
+
+    let inicioX = 0;
+    tarjeta.addEventListener("touchstart", (e) => {
+      inicioX = e.changedTouches[0].clientX;
+    }, { passive: true });
+
+    tarjeta.addEventListener("touchend", (e) => {
+      const finX = e.changedTouches[0].clientX;
+      if (finX - inicioX < -70) {
+        eliminarRecetaPorId(tarjeta.getAttribute("data-id"));
+      }
+    }, { passive: true });
+  });
 }
 
 function iniciarDetalle() {
@@ -451,6 +529,7 @@ function ejecutarRehacer() {
   }
 }
 
+// --- H6.2: Atajos de teclado ---
 document.addEventListener("keydown", (evento) => {
   if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === "z") {
     evento.preventDefault();
@@ -460,6 +539,24 @@ document.addEventListener("keydown", (evento) => {
   if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === "y") {
     evento.preventDefault();
     ejecutarRehacer();
+  }
+
+  if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === "k") {
+    const input = document.getElementById("input-busqueda");
+    if (input) {
+      evento.preventDefault();
+      input.focus();
+      notificar("Buscador enfocado (Ctrl+K)");
+    }
+  }
+
+  if (evento.key === "Escape") {
+    const input = document.getElementById("input-busqueda");
+    if (input && input.value) {
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+      notificar("Búsqueda limpiada (Escape)");
+    }
   }
 });
 

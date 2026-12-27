@@ -1,7 +1,13 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-export type TipoOperacion = 'CREAR' | 'ACTUALIZAR' | 'ELIMINAR' | 'IMPORTAR_CSV' | 'EXPORTAR_CSV';
+export type TipoOperacion =
+  | 'CREAR'
+  | 'ACTUALIZAR'
+  | 'ELIMINAR'
+  | 'IMPORTAR_CSV'
+  | 'EXPORTAR_CSV'
+  | 'CIERRE';
 
 export class LogOperaciones {
   private rutaArchivo: string;
@@ -34,6 +40,10 @@ export class LogOperaciones {
       // 4. Cerrar SIEMPRE el descriptor para evitar fugas de memoria/archivos abiertos
       fs.closeSync(fd);
     }
+  }
+
+  cerrar(detalle: string = 'Servidor detenido ordenadamente'): void {
+    this.registrar('CIERRE', detalle);
   }
 
   leerTodo(): string {

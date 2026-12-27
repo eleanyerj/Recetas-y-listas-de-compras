@@ -21,7 +21,7 @@ COPY db ./db
 COPY --from=build /app/dist ./dist
 COPY docker-entrypoint.sh ./
 # Carpeta para el log de operaciones (H5.2): el usuario "node" necesita poder escribir en ella.
-RUN mkdir -p data && chown node:node data
+RUN mkdir -p data logs && chown -R node:node data logs
 # No correr como administrador (root) dentro del contenedor.
 USER node
 EXPOSE 3000

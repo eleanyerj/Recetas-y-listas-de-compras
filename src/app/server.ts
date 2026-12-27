@@ -9,7 +9,7 @@ const pool = createPool(config.databaseUrl);
 const app = createApp({ pool });
 const operationLog = new LogOperaciones();
 
-const server = app.listen(config.port, () => {
+const server = app.listen(config.port, '0.0.0.0', () => {
   logger.info(`API escuchando en http://localhost:${config.port}`);
   operationLog.registrar('CREAR', `Servidor API iniciado en puerto ${config.port}`);
 });
@@ -21,12 +21,16 @@ function shutdown(signal: NodeJS.Signals): void {
   closing = true;
   logger.info(`Recibida ${signal}: cerrando de forma ordenada…`);
 
-  operationLog.registrar('ELIMINAR', `Cierre ordenado del servidor por señal ${signal}`);
-
   server.close(async (error) => {
-    await pool.end();
-    logger.info('Cierre limpio: conexiones y servidor cerrados.');
-    process.exit(error ? 1 : 0);
+    try {
+      await pool.end();
+      operationLog.cerrar(`Cierre ordenado del servidor por señal ${signal}`);
+      logger.info('Cierre limpio: conexiones, log y servidor cerrados.');
+      process.exit(error ? 1 : 0);
+    } catch (closeError) {
+      logger.error(`Error durante el cierre ordenado: ${String(closeError)}`);
+      process.exit(1);
+    }
   });
 
   setTimeout(() => {
