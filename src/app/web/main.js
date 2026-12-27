@@ -565,3 +565,94 @@ document.addEventListener("DOMContentLoaded", () => {
   iniciarDetalle();
   iniciarBusqueda();
 });
+
+const authBox = document.getElementById('auth-box');
+const authTitle = document.getElementById('auth-title');
+const authForm = document.getElementById('auth-form');
+const authNombre = document.getElementById('auth-nombre');
+const authEmail = document.getElementById('auth-email');
+const authPassword = document.getElementById('auth-password');
+const authSubmit = document.getElementById('auth-submit');
+const authToggle = document.getElementById('auth-toggle');
+const authMsg = document.getElementById('auth-msg');
+const userBar = document.getElementById('user-bar');
+const userLabel = document.getElementById('user-label');
+const btnLogout = document.getElementById('btn-logout');
+
+let modoRegistro = false;
+
+function actualizarVistaSesion() {
+  const token = localStorage.getItem('token');
+  const usuario = localStorage.getItem('usuario');
+  if (token && usuario) {
+    authBox.style.display = 'none';
+    userBar.style.display = 'block';
+    userLabel.textContent = `Sesión iniciada: ${usuario}`;
+  } else {
+    authBox.style.display = 'block';
+    userBar.style.display = 'none';
+  }
+}
+
+authToggle?.addEventListener('click', () => {
+  modoRegistro = !modoRegistro;
+  authTitle.textContent = modoRegistro ? 'Crear cuenta' : 'Iniciar sesión';
+  authNombre.style.display = modoRegistro ? 'block' : 'none';
+  authSubmit.textContent = modoRegistro ? 'Registrarme' : 'Entrar';
+  authToggle.textContent = modoRegistro
+    ? '¿Ya tienes cuenta? Inicia sesión'
+    : '¿No tienes cuenta? Regístrate';
+  authMsg.textContent = '';
+});
+
+authForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  authMsg.textContent = 'Procesando...';
+
+  const endpoint = modoRegistro ? '/api/auth/registro' : '/api/auth/login';
+  const payload = modoRegistro
+    ? {
+        nombre: authNombre.value.trim(),
+        email: authEmail.value.trim(),
+        password: authPassword.value,
+      }
+    : {
+        email: authEmail.value.trim(),
+        password: authPassword.value,
+      };
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      authMsg.textContent = data.error || data.message || 'Error en la solicitud';
+      return;
+    }
+
+    if (modoRegistro) {
+      authMsg.textContent = 'Cuenta creada. Ahora inicia sesión.';
+      authToggle.click();
+    } else {
+      localStorage.setItem('token', data.token || '');
+      localStorage.setItem('usuario', `${data.usuario.nombre} (${data.usuario.rol})`);
+      actualizarVistaSesion();
+    }
+  } catch {
+    authMsg.textContent = 'No se pudo conectar con el servidor.';
+  }
+});
+
+btnLogout?.addEventListener('click', () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('usuario');
+  actualizarVistaSesion();
+});
+
+if (authBox && userBar) {
+  actualizarVistaSesion();
+}
